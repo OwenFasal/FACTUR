@@ -19,8 +19,9 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
       - run: python scripts/check_release_version.py
-      - run: pyinstaller --noconfirm --clean --windowed --name FACTUR --collect-all reportlab --collect-all PySide6 main.py
+      - run: pyinstaller --noconfirm --clean --windowed --name FACTUR --collect-all reportlab --collect-all PySide6 --add-data "app/assets/icons/factur-icon.png;app/assets/icons" main.py
       - run: Compress-Archive -Path dist/FACTUR -DestinationPath FACTUR-Windows.zip
       - uses: actions/upload-artifact@v4
         with:
@@ -36,8 +37,9 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
       - run: python scripts/check_release_version.py
-      - run: python -m PyInstaller --noconfirm --clean --windowed --name FACTUR --collect-all reportlab --collect-all PySide6 main.py
+      - run: python -m PyInstaller --noconfirm --clean --windowed --name FACTUR --collect-all reportlab --collect-all PySide6 --add-data "app/assets/icons/factur-icon.png:app/assets/icons" main.py
       - run: ditto -c -k --sequesterRsrc --keepParent dist/FACTUR.app FACTUR-mac.zip
       - uses: actions/upload-artifact@v4
         with:

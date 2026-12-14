@@ -4,11 +4,8 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.pdfbase import pdfmetrics
 from reportlab.lib.colors import HexColor
 from xml.sax.saxutils import escape
-from pathlib import Path
 
 NAVY = HexColor("#172033")
 BLUE = HexColor("#2563EB")

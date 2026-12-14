@@ -30,7 +30,7 @@ python main.py
 
 ```powershell
 pip install pyinstaller
-pyinstaller --noconfirm --clean --windowed --name FACTUR --collect-all reportlab --collect-all PySide6 main.py
+pyinstaller --noconfirm --clean --windowed --name FACTUR --collect-all reportlab --collect-all PySide6 --add-data "app/assets/icons/factur-icon.png;app/assets/icons" main.py
 ```
 
 El ejecutable se generará en `dist\FACTUR\FACTUR.exe` (modo carpeta, recomendado para esta primera versión).
@@ -63,21 +63,22 @@ La página de presentación está en `website/` y se despliega automáticamente 
 
 Desde FACTUR 1.0.1, la aplicación comprueba al iniciar si hay una versión estable más reciente publicada en GitHub. Si la encuentra, pregunta si quieres abrir la página de descargas. La descarga e instalación se realizan manualmente. Las versiones anteriores deben actualizarse manualmente una primera vez.
 
-Las actualizaciones del programa se publican como versiones estables de GitHub. Para publicar una versión nueva, actualiza `APP_VERSION` en `app/version.py` y crea el tag correspondiente (por ejemplo, `v1.0.2`). GitHub Actions compila Windows y macOS y adjunta los paquetes a la versión.
+Las actualizaciones del programa se publican como versiones estables de GitHub. Para publicar una versión nueva, actualiza `APP_VERSION` en `app/version.py` y crea el tag correspondiente (por ejemplo, `v1.1.1`). GitHub Actions compila Windows y macOS y adjunta los paquetes a la versión.
 
-## Estado actual
-Primera versión funcional de base:
+## Estado actual — versión 1.1.0
+- Interfaz renovada y adaptable con acciones principales siempre accesibles.
 - Editor de facturas y recibos.
 - Datos de emisor y cliente.
-- Líneas de concepto, cantidad y precio.
-- IVA configurable y total automático.
+- Numeración sugerida y única para facturas y recibos.
+- Historial local con búsqueda, exportación y eliminación.
+- Importes localizados, validación de cantidades y total automático.
 - Método de pago.
 - Exportación PDF A4.
 - Guardado local de documentos.
+- Aviso al iniciar cuando hay una versión estable más reciente.
 
 ## Próximas mejoras
 - Firma manuscrita mediante panel de dibujo.
-- Historial y búsqueda de documentos.
 - Edición de documentos guardados.
 - Configuración de datos habituales del emisor.
 - Plantillas visuales adicionales y validaciones fiscales.
