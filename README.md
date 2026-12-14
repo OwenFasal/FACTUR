@@ -3,7 +3,7 @@
 Aplicación de escritorio para crear facturas y recibos, guardar documentos localmente y exportarlos a PDF A4.
 
 ## Requisitos
-- Windows 10/11 de 64 bits o macOS 13 (Ventura) o superior
+- Windows 10/11 de 64 bits o macOS 14 (Sonoma) o superior
 - Python 3.11 o superior
 
 ## Ejecutar en desarrollo en Windows
