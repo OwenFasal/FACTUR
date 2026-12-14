@@ -62,7 +62,7 @@ Gatekeeper puede bloquear una aplicación que no esté firmada y notarizada. La 
 - `APPLE_APP_SPECIFIC_PASSWORD`: contraseña específica para la notarización
 - `APPLE_TEAM_ID`: identificador del equipo Apple Developer
 
-La acción de publicación valida el certificado, firma la aplicación, crea un DMG nativo para Intel y otro para Apple Silicon, los envía a notarizar y adjunta los tickets antes de publicar. No añadas certificados ni contraseñas al repositorio ni los compartas en incidencias. En la versión 1.2.0 están publicados Windows y el DMG experimental para Apple Silicon; el DMG Intel sigue pendiente. Los DMG experimentales no están verificados por Apple y Gatekeeper podría bloquearlos. No se puede garantizar que macOS muestre un aviso concreto.
+La acción de publicación valida el certificado, firma la aplicación, crea un DMG nativo para Intel y otro para Apple Silicon, los envía a notarizar y adjunta los tickets antes de publicar. No añadas certificados ni contraseñas al repositorio ni los compartas en incidencias. En la versión 1.3.0 están publicados Windows y los DMG experimentales para Intel y Apple Silicon. Los DMG no están verificados por Apple y Gatekeeper podría bloquearlos. No se puede garantizar que macOS muestre un aviso concreto.
 
 ## Datos e historial
 
@@ -95,12 +95,12 @@ Para publicar una versión:
 
 Las versiones anteriores a 1.0.1 deben actualizarse manualmente una primera vez para recibir avisos de nuevas versiones.
 
-## Versión 1.3.0 — Windows y Apple Silicon publicados; Mac Intel pendiente
+## Versión 1.3.0 — Windows, Apple Silicon e Intel publicados
 
 - Factura seleccionada por defecto, fecha actual, numeración anual consecutiva e IVA al 0 %.
 - Presets locales para emisor, cliente y conceptos reutilizables.
 - Guardado automático en Historial al guardar, exportar o preparar la impresión.
-- Descarga directa del ejecutable único para Windows y del DMG experimental arm64 para Mac; el DMG Intel sigue pendiente.
+- Descargas directas de `FACTUR.exe` para Windows y DMG experimentales para Mac Apple Silicon e Intel.
 - El DMG de Mac no tiene firma ni notarización de Apple.
 - Icono FACTUR integrado en las ventanas y paquetes; icono macOS rediseñado.
 - Historial local con búsqueda, consulta detallada, exportación y eliminación de documentos.
