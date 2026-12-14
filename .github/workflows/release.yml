@@ -21,15 +21,21 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: python scripts/check_release_version.py
-      - run: pyinstaller --noconfirm --clean --windowed --name FACTUR --collect-all reportlab --collect-all PySide6 --add-data "app/assets/icons/factur-icon.png;app/assets/icons" main.py
-      - run: Compress-Archive -Path dist/FACTUR -DestinationPath FACTUR-Windows.zip
+      - run: pyinstaller --noconfirm --clean --onefile --windowed --name FACTUR --icon app/assets/icons/factur-icon.ico --collect-all reportlab --add-data "app/assets/icons/factur-icon.png;app/assets/icons" main.py
       - uses: actions/upload-artifact@v4
         with:
           name: FACTUR-Windows
-          path: FACTUR-Windows.zip
+          path: dist/FACTUR.exe
 
   build-mac:
-    runs-on: macos-15-intel
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -39,12 +45,112 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: python scripts/check_release_version.py
-      - run: python -m PyInstaller --noconfirm --clean --windowed --name FACTUR --collect-all reportlab --collect-all PySide6 --add-data "app/assets/icons/factur-icon.png:app/assets/icons" main.py
-      - run: ditto -c -k --sequesterRsrc --keepParent dist/FACTUR.app FACTUR-mac.zip
+      - name: Configure Developer ID signing
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MACOS_CERTIFICATE_P12_BASE64" ] || \
+             [ -z "$MACOS_CERTIFICATE_PASSWORD" ] || \
+             [ -z "$APPLE_ID" ] || \
+             [ -z "$APPLE_APP_SPECIFIC_PASSWORD" ] || \
+             [ -z "$APPLE_TEAM_ID" ]; then
+            echo "Configure all required Apple signing and notarization secrets before publishing a release." >&2
+            exit 1
+          fi
+
+          KEYCHAIN_PATH="$RUNNER_TEMP/factur-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+          CERTIFICATE_PATH="$RUNNER_TEMP/factur-signing.p12"
+          printf '%s' "$MACOS_CERTIFICATE_P12_BASE64" | base64 -D > "$CERTIFICATE_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERTIFICATE_PATH" \
+            -P "$MACOS_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign \
+            -T /usr/bin/security \
+            -k "$KEYCHAIN_PATH"
+          security set-key-partition-list \
+            -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH"
+
+          SIGNING_IDENTITY="$(
+            security find-identity -v -p codesigning "$KEYCHAIN_PATH" |
+            sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' |
+            head -n 1
+          )"
+          if [ -z "$SIGNING_IDENTITY" ]; then
+            echo "The imported certificate is not a valid Developer ID Application identity." >&2
+            exit 1
+          fi
+          echo "MACOS_SIGNING_IDENTITY=$SIGNING_IDENTITY" >> "$GITHUB_ENV"
+
+          xcrun notarytool store-credentials FACTUR_NOTARY \
+            --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+            --keychain "$KEYCHAIN_PATH"
+      - name: Build macOS application
+        env:
+          MACOS_SIGNING_IDENTITY: ${{ env.MACOS_SIGNING_IDENTITY }}
+          MACOS_ARCH: ${{ matrix.arch }}
+        run: |
+          SIGNING_ARGS=()
+          if [ -n "${MACOS_SIGNING_IDENTITY:-}" ]; then
+            SIGNING_ARGS=(--codesign-identity "$MACOS_SIGNING_IDENTITY")
+          fi
+          python -m PyInstaller \
+            --noconfirm \
+            --clean \
+            --windowed \
+            --name FACTUR \
+            --icon app/assets/icons/factur-icon.icns \
+            --osx-bundle-identifier app.factur.desktop \
+            --target-architecture "$MACOS_ARCH" \
+            --collect-all reportlab \
+            --add-data "app/assets/icons/factur-icon.png:app/assets/icons" \
+            "${SIGNING_ARGS[@]}" \
+            main.py
+      - name: Verify signed application
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          codesign --verify --deep --strict --verbose=2 dist/FACTUR.app
+      - name: Create drag-to-install disk image
+        run: |
+          mkdir -p dist/FACTUR-dmg-root
+          ditto dist/FACTUR.app dist/FACTUR-dmg-root/FACTUR.app
+          ln -s /Applications dist/FACTUR-dmg-root/Applications
+          MACOS_ARCH="${{ matrix.arch }}"
+          hdiutil create \
+            -volname FACTUR \
+            -srcfolder dist/FACTUR-dmg-root \
+            -ov \
+            -format UDZO \
+            "dist/FACTUR-mac-${MACOS_ARCH}.dmg"
+          rm -rf dist/FACTUR-dmg-root
+      - name: Notarize and staple disk image
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          MACOS_ARCH: ${{ matrix.arch }}
+        run: |
+          xcrun notarytool submit "dist/FACTUR-mac-${MACOS_ARCH}.dmg" \
+            --keychain-profile FACTUR_NOTARY \
+            --keychain "$RUNNER_TEMP/factur-signing.keychain-db" \
+            --wait
+          xcrun stapler staple "dist/FACTUR-mac-${MACOS_ARCH}.dmg"
+          xcrun stapler validate "dist/FACTUR-mac-${MACOS_ARCH}.dmg"
       - uses: actions/upload-artifact@v4
         with:
-          name: FACTUR-mac
-          path: FACTUR-mac.zip
+          name: FACTUR-mac-${{ matrix.arch }}
+          path: dist/FACTUR-mac-${{ matrix.arch }}.dmg
 
   release:
     needs: [build-windows, build-mac]
@@ -57,5 +163,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: |
-            release-assets/FACTUR-Windows/FACTUR-Windows.zip
-            release-assets/FACTUR-mac/FACTUR-mac.zip
+            release-assets/FACTUR-Windows/FACTUR.exe
+            release-assets/FACTUR-mac-arm64/FACTUR-mac-arm64.dmg
+            release-assets/FACTUR-mac-x86_64/FACTUR-mac-x86_64.dmg

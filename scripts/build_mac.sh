@@ -11,12 +11,23 @@ python3 -m PyInstaller \
   --clean \
   --windowed \
   --name FACTUR \
+  --icon app/assets/icons/factur-icon.icns \
+  --osx-bundle-identifier app.factur.desktop \
   --collect-all reportlab \
-  --collect-all PySide6 \
   --add-data "app/assets/icons/factur-icon.png:app/assets/icons" \
   main.py
 
-echo "Aplicación creada en dist/FACTUR.app"
+mkdir -p dist/FACTUR-dmg-root
+rm -rf dist/FACTUR-dmg-root/FACTUR.app
+ditto dist/FACTUR.app dist/FACTUR-dmg-root/FACTUR.app
+ln -sfn /Applications dist/FACTUR-dmg-root/Applications
+hdiutil create \
+  -volname FACTUR \
+  -srcfolder dist/FACTUR-dmg-root \
+  -ov \
+  -format UDZO \
+  dist/FACTUR-mac.dmg
+rm -rf dist/FACTUR-dmg-root
 
-ditto -c -k --sequesterRsrc --keepParent dist/FACTUR.app dist/FACTUR-mac.zip
-echo "Archivo comprimido creado en dist/FACTUR-mac.zip"
+echo "Aplicación creada en dist/FACTUR.app"
+echo "Disco de instalación creado en dist/FACTUR-mac.dmg"

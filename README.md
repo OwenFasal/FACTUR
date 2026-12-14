@@ -1,12 +1,15 @@
 # FACTUR
 
-Aplicación de escritorio para crear facturas y recibos, guardar documentos localmente y exportarlos a PDF A4.
+Aplicación de escritorio para crear facturas y recibos, conservar un historial local y exportar documentos profesionales a PDF A4.
 
 ## Requisitos
-- Windows 10/11 de 64 bits o macOS 14 (Sonoma) o superior
-- Python 3.11 o superior
 
-## Ejecutar en desarrollo en Windows
+- Windows 10/11 de 64 bits o macOS 14 (Sonoma) o superior (Intel y Apple Silicon)
+- Python 3.11 o superior para ejecutar desde el código fuente
+
+## Ejecutar en desarrollo
+
+### Windows
 
 ```powershell
 py -3.11 -m venv .venv
@@ -16,7 +19,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-## Ejecutar en desarrollo en macOS
+### macOS
 
 ```bash
 python3 -m venv .venv
@@ -26,59 +29,74 @@ pip install -r requirements.txt
 python main.py
 ```
 
-## Crear el ejecutable en Windows
+## Crear aplicaciones
+
+### Windows
+
+Con el entorno virtual activado:
 
 ```powershell
-pip install pyinstaller
-pyinstaller --noconfirm --clean --windowed --name FACTUR --collect-all reportlab --collect-all PySide6 --add-data "app/assets/icons/factur-icon.png;app/assets/icons" main.py
+pyinstaller --noconfirm --clean --onefile --windowed --name FACTUR --icon app/assets/icons/factur-icon.ico --collect-all reportlab --add-data "app/assets/icons/factur-icon.png;app/assets/icons" main.py
 ```
 
-El ejecutable se generará en `dist\FACTUR\FACTUR.exe` (modo carpeta, recomendado para esta primera versión).
+El ejecutable listo para abrir se genera en `dist\FACTUR.exe`.
 
-## Crear la aplicación en macOS
+### macOS
 
-Con el entorno virtual activado, ejecuta:
+Con el entorno virtual activado:
 
 ```bash
 chmod +x scripts/build_mac.sh
 ./scripts/build_mac.sh
 ```
 
-La aplicación se generará en `dist/FACTUR.app`. Arrástrala a la carpeta Aplicaciones de macOS para instalarla.
+El script genera un DMG para la arquitectura del Mac que realiza la compilación. Abre el DMG y arrastra FACTUR a Aplicaciones. Este comando local crea un paquete de desarrollo sin notarizar; los DMG públicos Intel y Apple Silicon se generan mediante la publicación firmada de GitHub Actions.
 
-## Datos
+## Firma y publicación para macOS
+
+Gatekeeper puede bloquear una aplicación que no esté firmada y notarizada. Antes de publicar una etiqueta de versión, configura estos secretos en **Settings → Secrets and variables → Actions** del repositorio:
+
+- `MACOS_CERTIFICATE_P12_BASE64`: certificado Developer ID Application exportado como `.p12` y codificado en Base64
+- `MACOS_CERTIFICATE_PASSWORD`: contraseña del `.p12`
+- `APPLE_ID`: Apple ID asociado al programa Apple Developer
+- `APPLE_APP_SPECIFIC_PASSWORD`: contraseña específica para la notarización
+- `APPLE_TEAM_ID`: identificador del equipo Apple Developer
+
+La acción de publicación valida el certificado, firma la aplicación, crea un DMG nativo para Intel y otro para Apple Silicon, los envía a notarizar y adjunta los tickets antes de publicar. No añadas certificados ni contraseñas al repositorio ni los compartas en incidencias.
+
+## Datos e historial
+
+Las facturas guardadas se conservan en una base de datos SQLite local:
+
 - Windows: `%APPDATA%\FACTUR\factur.db`
 - macOS: `~/Library/Application Support/FACTUR/factur.db`
 - Linux: `~/.local/share/FACTUR/factur.db`
 
-La base de datos se guarda fuera de la carpeta del programa para conservar los documentos al actualizar la aplicación.
+Desde **Historial** puedes buscar por número, tipo, fecha o cliente, consultar los datos completos de una factura, volver a exportarla a PDF o eliminarla. La base de datos permanece fuera de la carpeta de la aplicación para conservarla al actualizar; puedes incluirla en tu propia copia de seguridad.
 
 ## Sitio web
 
 Sitio web de FACTUR: [https://owenfasal.github.io/FACTUR/](https://owenfasal.github.io/FACTUR/) · [archivos de la web](./website/).
 
-La página de presentación está en `website/` y se despliega automáticamente con GitHub Pages.
+La página de presentación está en `website/` y se despliega automáticamente con GitHub Pages. Los botones de descarga buscan el `.exe` y los DMG para Intel y Apple Silicon de la última publicación estable.
 
-## Actualizaciones
+## Actualizaciones y publicación
 
-Desde FACTUR 1.0.1, la aplicación comprueba al iniciar si hay una versión estable más reciente publicada en GitHub. Si la encuentra, pregunta si quieres abrir la página de descargas. La descarga e instalación se realizan manualmente. Las versiones anteriores deben actualizarse manualmente una primera vez.
+Desde FACTUR 1.0.1, la aplicación comprueba al iniciar si hay una versión estable más reciente publicada en GitHub. Si la encuentra, pregunta si quieres abrir la página de descargas. La descarga e instalación se realizan manualmente.
 
-Las actualizaciones del programa se publican como versiones estables de GitHub. Para publicar una versión nueva, actualiza `APP_VERSION` en `app/version.py` y crea el tag correspondiente (por ejemplo, `v1.1.1`). GitHub Actions compila Windows y macOS y adjunta los paquetes a la versión.
+Para publicar una versión:
 
-## Estado actual — versión 1.1.0
-- Interfaz renovada y adaptable con acciones principales siempre accesibles.
-- Editor de facturas y recibos.
-- Datos de emisor y cliente.
-- Numeración sugerida y única para facturas y recibos.
-- Historial local con búsqueda, exportación y eliminación.
-- Importes localizados, validación de cantidades y total automático.
-- Método de pago.
-- Exportación PDF A4.
-- Guardado local de documentos.
-- Aviso al iniciar cuando hay una versión estable más reciente.
+1. Actualiza `APP_VERSION` en `app/version.py`.
+2. Comprueba que el tag coincida exactamente con esa versión (por ejemplo, `v1.2.0`).
+3. Asegúrate de que están configurados los secretos de firma de macOS.
+4. Crea y sube el tag. GitHub Actions prueba, compila y publica `FACTUR.exe`, `FACTUR-mac-arm64.dmg` y `FACTUR-mac-x86_64.dmg`.
 
-## Próximas mejoras
-- Firma manuscrita mediante panel de dibujo.
-- Edición de documentos guardados.
-- Configuración de datos habituales del emisor.
-- Plantillas visuales adicionales y validaciones fiscales.
+Las versiones anteriores a 1.0.1 deben actualizarse manualmente una primera vez para recibir avisos de nuevas versiones.
+
+## Versión 1.2.0 — cambios preparados
+
+- Aplicaciones descargables directas: ejecutable único para Windows e imagen DMG para macOS.
+- Icono FACTUR integrado en las ventanas y paquetes de cada plataforma.
+- Historial local con búsqueda, consulta detallada, exportación y eliminación de documentos.
+- Web renovada con funciones, flujo de trabajo, privacidad, preguntas frecuentes y efectos accesibles.
+- Firma y notarización automatizadas del DMG para evitar el bloqueo de Gatekeeper.

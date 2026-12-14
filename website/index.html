@@ -3,128 +3,268 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#2563eb">
-  <meta name="description" content="FACTUR: crea facturas y recibos profesionales y expórtalos a PDF A4.">
-  <title>FACTUR — Facturación sencilla y profesional</title>
+  <meta name="theme-color" content="#07152f">
+  <meta name="description" content="FACTUR es una aplicación de escritorio para crear facturas y recibos, guardar un historial local y exportar PDFs profesionales.">
+  <meta property="og:title" content="FACTUR — Facturación clara, sin complicaciones">
+  <meta property="og:description" content="Crea facturas, consulta tu historial y exporta documentos profesionales desde tu ordenador.">
+  <meta property="og:image" content="assets/factur-banner.png">
+  <title>FACTUR — Facturación clara, sin complicaciones</title>
   <link rel="icon" href="assets/factur-icon.png">
   <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
 </head>
 <body>
-  <header class="nav-wrap">
+  <header class="site-header">
     <nav class="nav container" aria-label="Navegación principal">
-      <a class="brand" href="#" aria-label="FACTUR inicio">
+      <a class="brand" href="#inicio" aria-label="FACTUR, inicio">
         <img src="assets/factur-icon.png" alt="">
         <span>FACTUR</span>
       </a>
       <div class="nav-links">
-        <a href="#features">Funciones</a>
-        <a href="#download">Descargas</a>
-        <a class="nav-button" href="#download">Descargar</a>
+        <a href="#funciones">Funciones</a>
+        <a href="#historial">Historial</a>
+        <a href="#privacidad">Privacidad</a>
+        <a class="nav-cta" href="#descargas">Descargar <span aria-hidden="true">↗</span></a>
       </div>
     </nav>
   </header>
 
   <main>
-    <section class="hero">
+    <section class="hero" id="inicio">
+      <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
+      <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
       <div class="container hero-grid">
-        <div class="hero-copy">
-          <span class="eyebrow">Facturación sin complicaciones</span>
-          <h1>Crea, gestiona y descarga tus <span>facturas y recibos</span></h1>
-          <p>Una aplicación de escritorio rápida y local para preparar documentos profesionales, calcular el IVA y exportar todo a PDF A4.</p>
+        <div class="hero-copy" data-reveal>
+          <div class="release-pill"><span class="live-dot"></span> FACTUR 1.2 · Para Windows y macOS</div>
+          <h1>Facturar bien.<br><span>Sin perder tiempo.</span></h1>
+          <p class="hero-lede">Crea facturas y recibos profesionales, conserva tu historial y exporta PDFs listos para compartir. Todo desde tu ordenador.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#download">Descargar gratis</a>
-            <a class="button button-secondary" href="#features">Descubrir funciones</a>
+            <a class="button button-primary" href="#descargas">Descargar FACTUR <span aria-hidden="true">↓</span></a>
+            <a class="button button-quiet" href="#funciones">Explorar funciones <span aria-hidden="true">↘</span></a>
           </div>
-          <div class="availability">
-            <span>Disponible para Windows y macOS</span>
-            <span>Datos guardados localmente</span>
+          <div class="hero-proof">
+            <span><b aria-hidden="true">✓</b> Sin cuotas ni cuenta</span>
+            <span><b aria-hidden="true">✓</b> Tus datos, en tu equipo</span>
           </div>
         </div>
-        <div class="hero-visual">
-          <img src="assets/factur-banner.png" alt="FACTUR creando una factura profesional en un ordenador portátil">
+        <div class="hero-art" data-reveal data-reveal-delay="150">
+          <div class="art-orbit" aria-hidden="true"></div>
+          <img src="assets/factur-banner.png" alt="Vista de FACTUR junto a una factura profesional en PDF">
+          <div class="floating-note"><span class="note-check">✓</span><span><strong>Todo en orden</strong><small>Facturas y recibos, a mano</small></span></div>
         </div>
+      </div>
+      <div class="container hero-bottom">
+        <span>Una forma más tranquila de llevar tus documentos</span>
+        <a href="#como-funciona">Así funciona <span aria-hidden="true">↓</span></a>
       </div>
     </section>
 
-    <section class="features" id="features">
+    <section class="trust-strip" aria-label="Resumen de FACTUR">
+      <div class="container trust-grid">
+        <div><strong>01</strong><span>Factura y recibo</span></div>
+        <div><strong>02</strong><span>Archivo local</span></div>
+        <div><strong>03</strong><span>PDF en A4</span></div>
+        <div><strong>04</strong><span>Windows y macOS</span></div>
+      </div>
+    </section>
+
+    <section class="section features-section" id="funciones">
       <div class="container">
-        <div class="section-heading">
-          <span class="eyebrow">Todo lo que necesitas</span>
-          <h2>Profesional, rápido y sencillo</h2>
-          <p>FACTUR reduce el proceso de facturación a unos pocos pasos.</p>
+        <div class="section-heading" data-reveal>
+          <span class="eyebrow">Todo lo esencial, bien resuelto</span>
+          <h2>Más claridad.<br><span>Menos tareas repetidas.</span></h2>
+          <p>Las herramientas del día a día, reunidas en una aplicación sencilla de entender.</p>
         </div>
         <div class="feature-grid">
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">01</div>
-            <h3>Diseño profesional</h3>
-            <p>Facturas y recibos claros, organizados y listos para enviar o imprimir.</p>
+          <article class="feature-card" data-reveal>
+            <span class="feature-number">01</span>
+            <span class="feature-symbol" aria-hidden="true">▤</span>
+            <h3>Facturas y recibos</h3>
+            <p>Prepara documentos claros con los datos del emisor, el cliente y cada concepto.</p>
           </article>
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">02</div>
-            <h3>Cálculo automático</h3>
-            <p>Cantidad, precio, base imponible, IVA y total siempre sincronizados.</p>
+          <article class="feature-card" data-reveal data-reveal-delay="80">
+            <span class="feature-number">02</span>
+            <span class="feature-symbol" aria-hidden="true">∑</span>
+            <h3>Cálculos automáticos</h3>
+            <p>Controla cantidades, precios, base imponible e IVA mientras trabajas.</p>
           </article>
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">03</div>
-            <h3>PDF A4</h3>
-            <p>Exporta documentos en formato PDF con un aspecto limpio y profesional.</p>
+          <article class="feature-card" data-reveal data-reveal-delay="160">
+            <span class="feature-number">03</span>
+            <span class="feature-symbol" aria-hidden="true">↺</span>
+            <h3>Historial consultable</h3>
+            <p>Busca documentos guardados por número, tipo, fecha o cliente y vuelve a verlos.</p>
           </article>
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">04</div>
-            <h3>Almacenamiento local</h3>
-            <p>Tus datos permanecen en tu equipo, sin cuentas ni servicios externos.</p>
+          <article class="feature-card" data-reveal>
+            <span class="feature-number">04</span>
+            <span class="feature-symbol" aria-hidden="true">PDF</span>
+            <h3>PDF listo para enviar</h3>
+            <p>Genera documentos A4 limpios y vuelve a exportar facturas del historial.</p>
+          </article>
+          <article class="feature-card" data-reveal data-reveal-delay="80">
+            <span class="feature-number">05</span>
+            <span class="feature-symbol" aria-hidden="true">#</span>
+            <h3>Numeración ordenada</h3>
+            <p>Recibe una sugerencia de número secuencial para cada factura y recibo.</p>
+          </article>
+          <article class="feature-card" data-reveal data-reveal-delay="160">
+            <span class="feature-number">06</span>
+            <span class="feature-symbol" aria-hidden="true">↗</span>
+            <h3>Instalación directa</h3>
+            <p>Abre la aplicación de escritorio en Windows o arrástrala a Aplicaciones en Mac.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="preview">
-      <div class="container preview-grid">
-        <img src="assets/factur-icon.png" alt="Icono de la aplicación FACTUR">
-        <div>
-          <span class="eyebrow">Control desde tu ordenador</span>
-          <h2>Tu facturación, más organizada</h2>
-          <p>Registra el emisor y el cliente, añade conceptos o servicios, configura el IVA y el método de pago, y guarda o exporta el documento en segundos.</p>
-          <ul>
-            <li>Facturas y recibos</li>
-            <li>Exportación e impresión A4</li>
-            <li>Base de datos local</li>
+    <section class="archive-section" id="historial">
+      <div class="container archive-grid">
+        <div class="archive-copy" data-reveal>
+          <span class="eyebrow eyebrow-light">Tu trabajo, siempre localizable</span>
+          <h2>Un historial que<br><span>te devuelve el contexto.</span></h2>
+          <p>Guarda cada documento en la base de datos local de FACTUR. Cuando lo necesites, busca por número, cliente o fecha, revisa sus datos y expórtalo otra vez.</p>
+          <ul class="check-list">
+            <li>Consulta datos del emisor, cliente y conceptos</li>
+            <li>Localiza documentos con búsqueda rápida</li>
+            <li>Conserva el historial al actualizar la aplicación</li>
           </ul>
+          <a class="text-link" href="#descargas">Descubre FACTUR <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="archive-window" data-reveal data-reveal-delay="130" aria-label="Ejemplo de documentos en el historial">
+          <div class="window-top">
+            <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span>Historial · FACTUR</span>
+            <span class="window-menu" aria-hidden="true">•••</span>
+          </div>
+          <div class="archive-toolbar">
+            <div><strong>Documentos guardados</strong><small>Tu actividad, en un solo lugar</small></div>
+            <span class="archive-count">3 documentos</span>
+          </div>
+          <div class="search-mock"><span aria-hidden="true">⌕</span> Buscar por número, tipo o cliente</div>
+          <div class="invoice-table" role="table" aria-label="Ejemplos de facturas guardadas">
+            <div class="invoice-row invoice-header" role="row"><span>FECHA</span><span>NÚMERO</span><span>CLIENTE</span><span>TOTAL</span></div>
+            <div class="invoice-row" role="row"><span>14 dic</span><span class="invoice-code">F-2026-014</span><span>Estudio Norte</span><b>968,00 €</b></div>
+            <div class="invoice-row" role="row"><span>12 dic</span><span class="invoice-code">F-2026-013</span><span>Clara Martín</span><b>242,00 €</b></div>
+            <div class="invoice-row" role="row"><span>08 dic</span><span class="invoice-code">R-2026-006</span><span>Taller Olmo</span><b>85,00 €</b></div>
+          </div>
+          <div class="archive-foot"><span><i></i> Guardado en este dispositivo</span><span>Ver · Exportar PDF</span></div>
         </div>
       </div>
     </section>
 
-    <section class="download" id="download">
+    <section class="section steps-section" id="como-funciona">
       <div class="container">
-        <div class="download-panel">
-          <div>
-            <span class="eyebrow">Descarga FACTUR</span>
-            <h2>Empieza a crear tus documentos hoy</h2>
-            <p>Elige la versión para tu sistema operativo.</p>
+        <div class="section-heading" data-reveal>
+          <span class="eyebrow">Un flujo sencillo</span>
+          <h2>De la idea al PDF<br><span>en unos pocos pasos.</span></h2>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card" data-reveal>
+            <span class="step-index">01</span>
+            <div class="step-line"></div>
+            <h3>Completa los datos</h3>
+            <p>Añade cliente, conceptos, fecha e información de pago.</p>
+          </article>
+          <article class="step-card" data-reveal data-reveal-delay="100">
+            <span class="step-index">02</span>
+            <div class="step-line"></div>
+            <h3>Revisa y guarda</h3>
+            <p>Confirma los cálculos y conserva el documento en tu historial.</p>
+          </article>
+          <article class="step-card" data-reveal data-reveal-delay="200">
+            <span class="step-index">03</span>
+            <div class="step-line"></div>
+            <h3>Exporta y comparte</h3>
+            <p>Descarga el PDF A4 o vuelve a exportarlo cuando lo necesites.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="privacy-section" id="privacidad">
+      <div class="container privacy-grid">
+        <div class="privacy-mark" data-reveal>
+          <div class="privacy-orbit" aria-hidden="true"></div>
+          <img src="assets/factur-icon.png" alt="">
+          <span class="privacy-badge"><b aria-hidden="true">✓</b> Solo en tu dispositivo</span>
+        </div>
+        <div class="privacy-copy" data-reveal data-reveal-delay="100">
+          <span class="eyebrow">Diseñada para escritorio</span>
+          <h2>Tu información<br><span>se queda contigo.</span></h2>
+          <p>FACTUR guarda los documentos en una base de datos local de tu ordenador. No necesitas crear una cuenta ni subir facturas a un servicio en la nube.</p>
+          <div class="data-paths">
+            <div><span class="platform-tag">Windows</span><code>%APPDATA%\FACTUR</code></div>
+            <div><span class="platform-tag">macOS</span><code>~/Library/Application Support/FACTUR</code></div>
           </div>
-          <div class="download-buttons">
-            <a class="download-card" id="download-windows" href="https://github.com/OwenFasal/FACTUR/releases/latest/download/FACTUR-Windows.zip">
-              <span class="os-icon" aria-hidden="true">W</span>
-              <span><strong>Windows</strong><small>Windows 10/11 · 64 bits</small></span>
-              <span class="arrow" aria-hidden="true">↓</span>
-            </a>
-            <a class="download-card" id="download-mac" href="https://github.com/OwenFasal/FACTUR/releases/latest/download/FACTUR-mac.zip">
-              <span class="os-icon" aria-hidden="true">M</span>
-              <span><strong>macOS</strong><small>macOS 14 o superior</small></span>
-              <span class="arrow" aria-hidden="true">↓</span>
-            </a>
-          </div>
+          <p class="privacy-note">Al ser datos locales, puedes incluir esa carpeta en tu propia copia de seguridad.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="download-section" id="descargas">
+      <div class="download-glow" aria-hidden="true"></div>
+      <div class="container download-content">
+        <div class="section-heading section-heading-light" data-reveal>
+          <span class="eyebrow eyebrow-light">Empieza hoy</span>
+          <h2>Facturación más simple.<br><span>Desde tu escritorio.</span></h2>
+          <p>Descarga el paquete preparado para tu sistema. Sin compresores ni pasos adicionales.</p>
+        </div>
+        <div class="download-grid">
+          <a class="download-card" id="download-windows" href="#descargas" aria-disabled="true" tabindex="-1" aria-describedby="windows-status" data-reveal>
+            <span class="download-logo windows-logo" aria-hidden="true">W</span>
+            <span class="download-copy"><strong>FACTUR para Windows</strong><small>Aplicación .exe · Windows 10 y 11</small><em id="windows-status">Preparando el paquete 1.2…</em></span>
+            <span class="download-arrow" aria-hidden="true">↓</span>
+          </a>
+          <a class="download-card" id="download-mac-arm64" href="#descargas" aria-disabled="true" tabindex="-1" aria-describedby="mac-arm64-status" data-reveal data-reveal-delay="80">
+            <span class="download-logo mac-logo" aria-hidden="true">⌘</span>
+            <span class="download-copy"><strong>Mac · Apple Silicon</strong><small>DMG nativo · Apple Silicon arm64</small><em id="mac-arm64-status">Preparando el paquete 1.2…</em></span>
+            <span class="download-arrow" aria-hidden="true">↓</span>
+          </a>
+          <a class="download-card" id="download-mac-x86" href="#descargas" aria-disabled="true" tabindex="-1" aria-describedby="mac-x86-status" data-reveal data-reveal-delay="160">
+            <span class="download-logo mac-logo" aria-hidden="true">⌘</span>
+            <span class="download-copy"><strong>Mac · Intel</strong><small>DMG nativo · macOS 14 o superior</small><em id="mac-x86-status">Preparando el paquete 1.2…</em></span>
+            <span class="download-arrow" aria-hidden="true">↓</span>
+          </a>
+        </div>
+        <p class="release-footnote" id="release-version">La descarga directa se habilitará cuando se publique FACTUR 1.2.</p>
+      </div>
+    </section>
+
+    <section class="section faq-section">
+      <div class="container faq-grid">
+        <div class="faq-heading" data-reveal>
+          <span class="eyebrow">Antes de empezar</span>
+          <h2>Preguntas<br><span>frecuentes.</span></h2>
+          <p>Lo importante, sin letra pequeña.</p>
+        </div>
+        <div class="faq-list" data-reveal data-reveal-delay="100">
+          <details>
+            <summary>¿Necesito internet para usar FACTUR?</summary>
+            <p>La aplicación funciona en tu ordenador y los documentos se guardan localmente. Internet solo se utiliza para consultar si hay una actualización disponible.</p>
+          </details>
+          <details>
+            <summary>¿Dónde se guardan mis facturas?</summary>
+            <p>En la carpeta de datos de FACTUR de tu usuario. La ubicación depende del sistema operativo y se muestra en esta página.</p>
+          </details>
+          <details>
+            <summary>¿Puedo volver a abrir un documento antiguo?</summary>
+            <p>Sí. Abre Historial, busca el documento y revisa sus detalles o vuelve a exportarlo a PDF.</p>
+          </details>
+          <details>
+            <summary>¿Cómo se instala en Mac?</summary>
+            <p>Elige el DMG que coincida con el procesador de tu Mac, ábrelo y arrastra FACTUR a Aplicaciones. La versión publicada se firma y notariza para macOS.</p>
+          </details>
         </div>
       </div>
     </section>
   </main>
 
-  <footer>
-    <div class="container footer-content">
-      <a class="brand" href="#"><img src="assets/factur-icon.png" alt=""><span>FACTUR</span></a>
-      <p>Facturación sencilla y profesional.</p>
-      <a href="https://github.com/OwenFasal/FACTUR">Código fuente en GitHub</a>
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <a class="brand" href="#inicio"><img src="assets/factur-icon.png" alt=""><span>FACTUR</span></a>
+      <p>Menos fricción para tu trabajo diario.</p>
+      <a class="footer-source" href="https://github.com/OwenFasal/FACTUR">Código fuente en GitHub <span aria-hidden="true">↗</span></a>
     </div>
+    <div class="container footer-bottom"><span>© 2026 FACTUR</span><span>Hecho para trabajar con calma.</span></div>
   </footer>
 </body>
 </html>

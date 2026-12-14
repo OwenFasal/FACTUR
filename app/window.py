@@ -334,7 +334,7 @@ class MainWindow(QMainWindow):
         )
         self.history_table.setAlternatingRowColors(True)
         self.history_table.cellDoubleClicked.connect(
-            lambda *_: self.export_selected_saved_document()
+            lambda *_: self.view_selected_saved_document()
         )
         self.history_table.itemSelectionChanged.connect(self._update_history_actions)
         layout.addWidget(self.history_table, 1)
@@ -346,6 +346,8 @@ class MainWindow(QMainWindow):
 
         actions = QHBoxLayout()
         actions.addStretch()
+        view = QPushButton("Ver documento")
+        view.clicked.connect(self.view_selected_saved_document)
         export = QPushButton("Exportar seleccionado")
         export.setObjectName("Primary")
         export.clicked.connect(self.export_selected_saved_document)
@@ -353,9 +355,12 @@ class MainWindow(QMainWindow):
         remove.setObjectName("Danger")
         remove.clicked.connect(self.delete_selected_saved_document)
         export.setEnabled(False)
+        view.setEnabled(False)
         remove.setEnabled(False)
+        self.history_view_button = view
         self.history_export_button = export
         self.history_delete_button = remove
+        actions.addWidget(view)
         actions.addWidget(export)
         actions.addWidget(remove)
         layout.addLayout(actions)
@@ -383,7 +388,12 @@ class MainWindow(QMainWindow):
                 document["payload"].get("client", {}).get("name", "") or ""
             )
             searchable = " ".join(
-                (document["number"], document["type"], client_name)
+                (
+                    document["number"],
+                    document["type"],
+                    document["date"],
+                    client_name,
+                )
             ).casefold()
             if query in searchable:
                 matching.append(document)
@@ -417,6 +427,7 @@ class MainWindow(QMainWindow):
 
     def _update_history_actions(self, *_):
         selected = self._selected_saved_document() is not None
+        self.history_view_button.setEnabled(selected)
         self.history_export_button.setEnabled(selected)
         self.history_delete_button.setEnabled(selected)
 
@@ -433,6 +444,66 @@ class MainWindow(QMainWindow):
             (document for document in self._documents if document["id"] == document_id),
             None,
         )
+
+    @staticmethod
+    def _document_details_text(document):
+        payload = document["payload"]
+        issuer = payload.get("issuer", {})
+        client = payload.get("client", {})
+        lines = [
+            f"Emisor: {issuer.get('name', '—') or '—'}",
+            f"NIF/CIF emisor: {issuer.get('nif', '—') or '—'}",
+            f"Dirección emisor: {issuer.get('address', '—') or '—'}",
+            f"Teléfono emisor: {issuer.get('phone', '—') or '—'}",
+            "",
+            f"Cliente: {client.get('name', '—') or '—'}",
+            f"NIF/CIF cliente: {client.get('nif', '—') or '—'}",
+            f"Dirección cliente: {client.get('address', '—') or '—'}",
+            f"Teléfono cliente: {client.get('phone', '—') or '—'}",
+            "",
+            "Conceptos:",
+        ]
+        for item in payload.get("items", []):
+            quantity = float(item["quantity"])
+            price = float(item["price"])
+            lines.append(
+                f"• {item['description']} — {quantity:g} × "
+                f"{MainWindow.eur(price)} = "
+                f"{MainWindow.eur(quantity * price)}"
+            )
+        lines.extend(
+            [
+                "",
+                f"Base imponible: {MainWindow.eur(payload.get('subtotal', 0))}",
+                f"IVA ({payload.get('vat_rate', 0):g}%): "
+                f"{MainWindow.eur(payload.get('vat', 0))}",
+                f"Total: {MainWindow.eur(payload.get('total', document['total']))}",
+                f"Método de pago: {payload.get('payment', '—') or '—'}",
+            ]
+        )
+        return "\n".join(lines)
+
+    def view_selected_saved_document(self):
+        document = self._selected_saved_document()
+        if document is None:
+            QMessageBox.information(
+                self, "Selecciona un documento", "Elige un documento del historial."
+            )
+            return
+        message = QMessageBox(self)
+        message.setWindowTitle(
+            f"{document['type']} {document['number']}"
+        )
+        message.setText(
+            f"{document['type']} {document['number']} · "
+            f"{self.eur(document['total'])}"
+        )
+        message.setInformativeText(
+            f"Fecha: {document['date']} · "
+            f"Cliente: {document['payload'].get('client', {}).get('name', '—') or '—'}"
+        )
+        message.setDetailedText(self._document_details_text(document))
+        message.exec()
 
     def export_selected_saved_document(self):
         document = self._selected_saved_document()
