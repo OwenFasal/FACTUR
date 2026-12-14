@@ -3,10 +3,10 @@
 Aplicación de escritorio para crear facturas y recibos, guardar documentos localmente y exportarlos a PDF A4.
 
 ## Requisitos
-- Windows 10/11 de 64 bits
+- Windows 10/11 de 64 bits o macOS 14 (Sonoma) o superior
 - Python 3.11 o superior
 
-## Ejecutar en desarrollo
+## Ejecutar en desarrollo en Windows
 
 ```powershell
 py -3.11 -m venv .venv
@@ -16,7 +16,17 @@ pip install -r requirements.txt
 python main.py
 ```
 
-## Crear el ejecutable
+## Ejecutar en desarrollo en macOS
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python main.py
+```
+
+## Crear el ejecutable en Windows
 
 ```powershell
 pip install pyinstaller
@@ -25,8 +35,23 @@ pyinstaller --noconfirm --clean --windowed --name FACTUR --collect-all reportlab
 
 El ejecutable se generará en `dist\FACTUR\FACTUR.exe` (modo carpeta, recomendado para esta primera versión).
 
+## Crear la aplicación en macOS
+
+Con el entorno virtual activado, ejecuta:
+
+```bash
+chmod +x scripts/build_mac.sh
+./scripts/build_mac.sh
+```
+
+La aplicación se generará en `dist/FACTUR.app`. Arrástrala a la carpeta Aplicaciones de macOS para instalarla.
+
 ## Datos
-La base de datos se guarda en `%APPDATA%\FACTUR\factur.db`, fuera de la carpeta del programa, para conservar los documentos al actualizar la aplicación.
+- Windows: `%APPDATA%\FACTUR\factur.db`
+- macOS: `~/Library/Application Support/FACTUR/factur.db`
+- Linux: `~/.local/share/FACTUR/factur.db`
+
+La base de datos se guarda fuera de la carpeta del programa para conservar los documentos al actualizar la aplicación.
 
 ## Estado actual
 Primera versión funcional de base:

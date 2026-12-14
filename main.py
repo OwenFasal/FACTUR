@@ -5,7 +5,9 @@ from app.window import MainWindow
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName("FACTUR")
+    app.setApplicationDisplayName("FACTUR")
     app.setOrganizationName("FACTUR")
+    app.setOrganizationDomain("factur.app")
     app.setStyle("Fusion")
     window = MainWindow()
     window.show()

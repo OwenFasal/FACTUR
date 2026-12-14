@@ -1,10 +1,16 @@
 import json
 import sqlite3
+import os
+import sys
 from pathlib import Path
-from PySide6.QtCore import QStandardPaths
 
 def database_path():
-    base = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))
+    if sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support" / "FACTUR"
+    elif os.name == "nt":
+        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "FACTUR"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "FACTUR"
     base.mkdir(parents=True, exist_ok=True)
     return base / "factur.db"
 

@@ -2,7 +2,7 @@ LIGHT_STYLE = """
 QWidget {
     background: #f5f7fb;
     color: #172033;
-    font-family: "Segoe UI";
+    font-family: "SF Pro Text", "Helvetica Neue", "Segoe UI";
     font-size: 10pt;
 }
 QMainWindow { background: #f5f7fb; }

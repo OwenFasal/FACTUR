@@ -130,7 +130,6 @@ class MainWindow(QMainWindow):
         actions.addWidget(add); actions.addWidget(remove); actions.addStretch()
         il.addLayout(actions)
         root.addWidget(items_panel, 1)
-        self.add_item()
 
         bottom = QHBoxLayout()
         payment_panel, pl = self.panel("Pago")
@@ -156,6 +155,7 @@ class MainWindow(QMainWindow):
         self.vat_rate.valueChanged.connect(self.update_totals)
         bottom.addWidget(totals_panel, 1)
         root.addLayout(bottom)
+        self.add_item()
 
         buttons = QHBoxLayout()
         buttons.addStretch()
