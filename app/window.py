@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QLineEdit,
     QComboBox, QDateEdit, QDoubleSpinBox, QTableWidget, QTableWidgetItem,
     QPushButton, QFrame, QTabWidget, QMessageBox, QFileDialog, QHeaderView,
-    QAbstractItemView, QScrollArea, QInputDialog
+    QAbstractItemView, QScrollArea, QInputDialog, QApplication, QProgressDialog
 )
 from app.styles import LIGHT_STYLE
 from app.core.pdf_generator import export_pdf
@@ -20,6 +20,9 @@ from app.core.storage import (
     save_document_once, save_preset
 )
 from app.update_checker import RELEASES_URL, UpdateChecker
+from app.update_installer import (
+    UpdateInstallError, get_install_target, start_update
+)
 from app.version import APP_VERSION
 
 ICON_DIRECTORY = Path(__file__).resolve().parent / "assets" / "icons"
@@ -40,20 +43,112 @@ class MainWindow(QMainWindow):
         self._number_is_custom = False
         self._documents = []
         self._build()
-        self.update_checker = UpdateChecker(APP_VERSION, self)
-        self.update_checker.update_available.connect(self._show_update_prompt)
-        self.update_checker.check()
+        self._update_progress = None
+        self._update_target = None
+        self.update_checker = None
+        if getattr(sys, "frozen", False):
+            self.update_checker = UpdateChecker(APP_VERSION, self)
+            self.update_checker.update_available.connect(self._show_update_prompt)
+            self.update_checker.download_progress.connect(self._update_download_progress)
+            self.update_checker.download_ready.connect(self._apply_downloaded_update)
+            self.update_checker.download_failed.connect(self._update_download_failed)
+            self.update_checker.check()
 
-    def _show_update_prompt(self, version):
+    def _show_update_prompt(self, update):
         message = QMessageBox(self)
         message.setWindowTitle("Nueva versión disponible")
         message.setText(
-            f"Hay una nueva versión disponible ({version}). ¿Quieres actualizar?"
+            f"Hay una nueva versión disponible ({update.version}). "
+            "¿Quieres actualizar ahora?"
         )
-        update_button = message.addButton("Sí, ver descarga", QMessageBox.ButtonRole.AcceptRole)
+        update_button = message.addButton(
+            "Sí, actualizar ahora", QMessageBox.ButtonRole.AcceptRole
+        )
         message.addButton("Ahora no", QMessageBox.ButtonRole.RejectRole)
         message.exec()
         if message.clickedButton() == update_button:
+            self._start_update_download(update)
+
+    def _start_update_download(self, update):
+        try:
+            self._update_target = get_install_target()
+        except UpdateInstallError as error:
+            self._show_update_error(str(error), offer_release_page=True)
+            return
+
+        self._update_progress = QProgressDialog(
+            "Descargando y verificando FACTUR…", "Cancelar", 0, 1000, self
+        )
+        self._update_progress.setWindowTitle("Actualización de FACTUR")
+        self._update_progress.setWindowModality(Qt.WindowModality.WindowModal)
+        self._update_progress.setMinimumDuration(0)
+        self._update_progress.setAutoClose(False)
+        self._update_progress.setAutoReset(False)
+        self._update_progress.canceled.connect(self.update_checker.cancel_download)
+        self._update_progress.show()
+        try:
+            self.update_checker.download(update)
+        except (OSError, RuntimeError) as error:
+            self._close_update_progress()
+            self._show_update_error(
+                f"No se pudo iniciar la descarga: {error}",
+                offer_release_page=True,
+            )
+
+    def _update_download_progress(self, received, total):
+        if self._update_progress is None:
+            return
+        if total > 0:
+            self._update_progress.setValue(min(1000, int(received * 1000 / total)))
+            self._update_progress.setLabelText(
+                f"Descargando y verificando FACTUR… "
+                f"{min(100, int(received * 100 / total))}%"
+            )
+
+    def _close_update_progress(self):
+        if self._update_progress is not None:
+            self._update_progress.close()
+            self._update_progress.deleteLater()
+            self._update_progress = None
+
+    def _update_download_failed(self, error):
+        was_canceled = (
+            self._update_progress is not None and self._update_progress.wasCanceled()
+        )
+        self._close_update_progress()
+        if not was_canceled:
+            self._show_update_error(
+                f"No se pudo descargar o verificar la actualización: {error}",
+                offer_release_page=True,
+            )
+
+    def _apply_downloaded_update(self, path):
+        self._close_update_progress()
+        try:
+            start_update(path, self._update_target)
+        except UpdateInstallError as error:
+            detail = str(error)
+            try:
+                Path(path).unlink(missing_ok=True)
+            except OSError as cleanup_error:
+                detail += f"\nNo se pudo borrar el paquete temporal: {cleanup_error}"
+            self._show_update_error(detail, offer_release_page=True)
+            return
+        QApplication.quit()
+
+    def _show_update_error(self, detail, offer_release_page=False):
+        message = QMessageBox(self)
+        message.setIcon(QMessageBox.Icon.Warning)
+        message.setWindowTitle("No se pudo actualizar FACTUR")
+        message.setText(detail)
+        release_button = None
+        if offer_release_page:
+            release_button = message.addButton(
+                "Abrir página de descargas", QMessageBox.ButtonRole.AcceptRole
+            )
+        message.addButton("Cerrar", QMessageBox.ButtonRole.RejectRole)
+        message.exec()
+        if message.clickedButton() == release_button:
             if not QDesktopServices.openUrl(QUrl(RELEASES_URL)):
                 QMessageBox.warning(
                     self,

@@ -62,7 +62,7 @@ Gatekeeper puede bloquear una aplicación que no esté firmada y notarizada. La 
 - `APPLE_APP_SPECIFIC_PASSWORD`: contraseña específica para la notarización
 - `APPLE_TEAM_ID`: identificador del equipo Apple Developer
 
-La acción de publicación valida el certificado, firma la aplicación, crea un DMG nativo para Intel y otro para Apple Silicon, los envía a notarizar y adjunta los tickets antes de publicar. No añadas certificados ni contraseñas al repositorio ni los compartas en incidencias. En la versión 1.3.0 están publicados Windows y los DMG experimentales para Intel y Apple Silicon. Los DMG no están verificados por Apple y Gatekeeper podría bloquearlos. No se puede garantizar que macOS muestre un aviso concreto.
+La acción de publicación valida el certificado, firma la aplicación, crea un DMG nativo para Intel y otro para Apple Silicon, los envía a notarizar y adjunta los tickets antes de publicar. No añadas certificados ni contraseñas al repositorio ni los compartas en incidencias. La versión 1.4.0 incluye paquetes experimentales de Mac sin firma ni notarización de Apple; Gatekeeper podría advertir o impedir que se abran. No se puede garantizar que macOS muestre un aviso concreto.
 
 ## Datos e historial
 
@@ -84,16 +84,25 @@ La página de presentación está en `website/` y se despliega automáticamente 
 
 ## Actualizaciones y publicación
 
-Desde FACTUR 1.0.1, la aplicación comprueba al iniciar si hay una versión estable más reciente publicada en GitHub. Si la encuentra, pregunta si quieres abrir la página de descargas. La descarga e instalación se realizan manualmente.
+Al iniciar, FACTUR comprueba si hay una versión estable más reciente publicada en GitHub. Si la encuentra, puedes aceptar la actualización y FACTUR descarga el paquete de tu sistema, verifica su tamaño y SHA-256, reemplaza la aplicación y la vuelve a abrir. La versión instalada debe estar en una carpeta donde tu usuario tenga permiso de escritura; si no, FACTUR ofrece abrir la página de descargas. En Mac, Gatekeeper puede advertir o impedir la apertura porque los DMG actuales no están firmados ni notarizados. La versión publicada 1.3.0 no podía instalar actualizaciones por sí sola, así que quienes aún la usen tendrán que descargar manualmente la primera versión con actualizador integrado.
 
 Para publicar una versión:
 
 1. Actualiza `APP_VERSION` en `app/version.py`.
-2. Comprueba que el tag coincida exactamente con esa versión (por ejemplo, `v1.3.0`).
+2. Comprueba que el tag coincida exactamente con esa versión (por ejemplo, `v1.4.0`).
 3. Asegúrate de que están configurados los secretos de firma de macOS.
 4. Crea y sube el tag. GitHub Actions prueba, compila y publica `FACTUR.exe`, `FACTUR-mac-arm64.dmg` y `FACTUR-mac-x86_64.dmg`.
 
 Las versiones anteriores a 1.0.1 deben actualizarse manualmente una primera vez para recibir avisos de nuevas versiones.
+
+## Versión 1.4.0 — actualizaciones integradas
+
+- Aviso al iniciar cuando hay una nueva versión estable.
+- Descarga automática del paquete para Windows o la arquitectura de Mac.
+- Verificación del tamaño y del SHA-256 publicado por GitHub antes de instalar.
+- Reemplazo y reinicio automáticos cuando la carpeta de la aplicación permite escritura; si no, ofrece la página oficial.
+- La versión 1.3.0 requiere una descarga manual inicial para acceder a las actualizaciones integradas.
+- En Mac los DMG continúan sin firma ni notarización de Apple; Gatekeeper puede bloquear una nueva versión.
 
 ## Versión 1.3.0 — Windows, Apple Silicon e Intel publicados
 
