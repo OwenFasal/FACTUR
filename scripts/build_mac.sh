@@ -16,3 +16,6 @@ python3 -m PyInstaller \
   main.py
 
 echo "Aplicación creada en dist/FACTUR.app"
+
+ditto -c -k --sequesterRsrc --keepParent dist/FACTUR.app dist/FACTUR-mac.zip
+echo "Archivo comprimido creado en dist/FACTUR-mac.zip"

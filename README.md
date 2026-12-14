@@ -53,6 +53,10 @@ La aplicación se generará en `dist/FACTUR.app`. Arrástrala a la carpeta Aplic
 
 La base de datos se guarda fuera de la carpeta del programa para conservar los documentos al actualizar la aplicación.
 
+## Sitio web
+
+La página de presentación se encuentra en `website/` y puede desplegarse automáticamente con GitHub Pages.
+
 ## Estado actual
 Primera versión funcional de base:
 - Editor de facturas y recibos.
