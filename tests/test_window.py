@@ -1,12 +1,13 @@
 import os
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from app.core.storage import save_document
 from app.window import MainWindow
@@ -36,6 +37,107 @@ class MainWindowTests(unittest.TestCase):
         self.assertFalse(self.window.history_view_button.isEnabled())
         self.assertFalse(self.window.history_export_button.isEnabled())
         self.assertFalse(self.window.history_delete_button.isEnabled())
+
+    def test_new_document_defaults_are_invoice_today_zero_vat_and_sequential(self):
+        today = date.today()
+        self.assertEqual(self.window.doc_type.currentText(), "Factura")
+        self.assertEqual(self.window.number.text(), f"{today.year} 001")
+        self.assertEqual(
+            self.window.doc_date.date().toString("dd/MM/yyyy"),
+            today.strftime("%d/%m/%Y"),
+        )
+        self.assertEqual(self.window.vat_rate.value(), 0)
+
+        payload = {
+            "number": f"{today.year} 001",
+            "type": "Factura",
+            "date": today.strftime("%d/%m/%Y"),
+            "total": 0.0,
+        }
+        save_document(payload)
+        with patch(
+            "app.window.QMessageBox.question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ):
+            self.window.new_document()
+
+        self.assertEqual(self.window.number.text(), f"{today.year} 002")
+        self.assertEqual(self.window.doc_type.currentText(), "Factura")
+        self.assertEqual(self.window.vat_rate.value(), 0)
+
+    def test_saved_party_and_line_presets_can_be_applied(self):
+        from app.core.storage import save_preset
+
+        save_preset(
+            "emisor",
+            "Mi empresa",
+            {"name": "FACTUR Studio", "nif": "A123", "address": "Madrid", "phone": ""},
+        )
+        with patch(
+            "app.window.QInputDialog.getItem",
+            return_value=("Mi empresa", True),
+        ):
+            self.window._load_party_preset("emisor", self.window.issuer)
+        self.assertEqual(self.window.issuer["name"].text(), "FACTUR Studio")
+        self.assertEqual(self.window.issuer["nif"].text(), "A123")
+
+        save_preset(
+            "concepto",
+            "Diseño",
+            {"description": "Diseño", "quantity": 2, "price": 50},
+        )
+        self.window._refresh_item_preset_selector()
+        self.window.item_preset_selector.setCurrentIndex(1)
+        self.window._apply_item_preset()
+        self.assertEqual(self.window.table.item(0, 0).text(), "Diseño")
+        self.assertEqual(self.window.table.item(0, 1).text(), "2")
+        self.assertEqual(self.window.table.item(0, 2).text(), "50,00")
+
+    def test_party_and_line_presets_can_be_saved(self):
+        from app.core.storage import list_presets
+
+        self.window.issuer["name"].setText("FACTUR Studio")
+        self.window.table.item(0, 0).setText("Diseño")
+        self.window.table.item(0, 1).setText("2")
+        self.window.table.item(0, 2).setText("50")
+        with patch(
+            "app.window.QInputDialog.getText",
+            return_value=("Emisor habitual", True),
+        ), patch("app.window.QMessageBox.information"):
+            self.window._save_party_preset("emisor", self.window.issuer)
+        with patch(
+            "app.window.QInputDialog.getText",
+            return_value=("Diseño habitual", True),
+        ), patch("app.window.QMessageBox.information"):
+            self.window._save_selected_item_preset()
+
+        self.assertEqual(
+            list_presets("emisor")[0]["payload"]["name"], "FACTUR Studio"
+        )
+        self.assertEqual(
+            list_presets("concepto")[0]["payload"]["description"], "Diseño"
+        )
+
+    def test_export_and_print_each_archive_once_in_history(self):
+        today = date.today()
+        self.window.number.setText(f"{today.year} 001")
+        self.window.table.item(0, 0).setText("Diseño")
+        self.window.table.item(0, 1).setText("2")
+        self.window.table.item(0, 2).setText("50")
+        pdf_path = str(Path(self.temp_dir.name) / "factura.pdf")
+
+        with patch(
+            "app.window.QFileDialog.getSaveFileName",
+            return_value=(pdf_path, "Documento PDF (*.pdf)"),
+        ), patch("app.window.export_pdf"), patch(
+            "app.window.QMessageBox.information"
+        ), patch("app.window.QDesktopServices.openUrl", return_value=True):
+            self.window._export_document(self.window.payload())
+            self.assertEqual(self.window.history_table.rowCount(), 1)
+            self.window.print_pdf()
+
+        self.assertEqual(self.window.history_table.rowCount(), 1)
+        self.assertEqual(self.window.history_table.item(0, 2).text(), f"{today.year} 001")
 
     def test_history_search_and_selection_enable_document_actions(self):
         save_document(
@@ -91,6 +193,7 @@ class MainWindowTests(unittest.TestCase):
         self.assertIn("Método de pago: Transferencia bancaria", details)
 
     def test_localized_amounts_update_totals_and_invalid_input_is_flagged(self):
+        self.window.vat_rate.setValue(21)
         self.window.table.item(0, 0).setText("Diseño")
         self.window.table.item(0, 1).setText("2")
         self.window.table.item(0, 2).setText("1.234,50")

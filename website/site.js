@@ -96,7 +96,7 @@ async function updateDownloadLinks() {
     } else if (availableDownloads > 0) {
       releaseVersion.textContent = `FACTUR ${versionLabel}: ${availableDownloads} de ${downloads.length} descargas disponibles. Pendientes: ${pendingPlatforms.join(", ")}.`;
     } else {
-      releaseVersion.textContent = `La descarga directa de FACTUR 1.2 aún no está disponible (última publicación: ${versionLabel}).`;
+      releaseVersion.textContent = `La descarga directa de FACTUR 1.3 aún no está disponible (última publicación: ${versionLabel}).`;
     }
   } catch (error) {
     console.warn("No se pudieron consultar los paquetes de FACTUR:", error);

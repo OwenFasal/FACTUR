@@ -1,5 +1,6 @@
 import json
 import sqlite3
+import sys
 from datetime import date
 from pathlib import Path
 from reportlab.platypus.doctemplate import LayoutError
@@ -9,18 +10,22 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QLineEdit,
     QComboBox, QDateEdit, QDoubleSpinBox, QTableWidget, QTableWidgetItem,
     QPushButton, QFrame, QTabWidget, QMessageBox, QFileDialog, QHeaderView,
-    QAbstractItemView, QScrollArea
+    QAbstractItemView, QScrollArea, QInputDialog
 )
 from app.styles import LIGHT_STYLE
 from app.core.pdf_generator import export_pdf
 from app.core.numbers import parse_localized_number
 from app.core.storage import (
-    delete_document, list_documents, next_document_number, save_document
+    delete_document, list_documents, list_presets, next_document_number,
+    save_document_once, save_preset
 )
 from app.update_checker import RELEASES_URL, UpdateChecker
 from app.version import APP_VERSION
 
-ICON_PATH = Path(__file__).resolve().parent / "assets" / "icons" / "factur-icon.png"
+ICON_DIRECTORY = Path(__file__).resolve().parent / "assets" / "icons"
+ICON_PATH = ICON_DIRECTORY / (
+    "factur-mac-icon.png" if sys.platform == "darwin" else "factur-icon.png"
+)
 
 
 class MainWindow(QMainWindow):
@@ -29,7 +34,8 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("FACTUR — Gestión de documentos")
         self.resize(1240, 900)
         self.setMinimumSize(820, 650)
-        self.setStyleSheet(LIGHT_STYLE)
+        icon_directory = ICON_DIRECTORY.as_posix()
+        self.setStyleSheet(LIGHT_STYLE.replace("@ICON_DIR@", icon_directory))
         self.setWindowIcon(QIcon(str(ICON_PATH)))
         self._number_is_custom = False
         self._documents = []
@@ -121,12 +127,27 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
         self.refresh_history()
 
-    def _party_panel(self, title):
+    def _party_panel(self, title, category):
         frame, layout = self.panel(title)
+        widgets = {}
+        actions = QHBoxLayout()
+        use_preset = QPushButton("Usar guardado")
+        use_preset.setObjectName("Subtle")
+        use_preset.clicked.connect(
+            lambda _checked=False: self._load_party_preset(category, widgets)
+        )
+        save_preset_button = QPushButton("Guardar preset")
+        save_preset_button.setObjectName("Subtle")
+        save_preset_button.clicked.connect(
+            lambda _checked=False: self._save_party_preset(category, widgets)
+        )
+        actions.addStretch()
+        actions.addWidget(use_preset)
+        actions.addWidget(save_preset_button)
+        layout.addLayout(actions)
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
         grid.setVerticalSpacing(6)
-        widgets = {}
         fields = [
             ("Nombre / empresa", "name", "Nombre o empresa"),
             ("NIF / CIF", "nif", "NIF o CIF"),
@@ -143,6 +164,151 @@ class MainWindow(QMainWindow):
             grid.addWidget(edit, row * 2 + 1, column)
         layout.addLayout(grid)
         return frame, widgets
+
+    def _presets_for(self, category):
+        try:
+            return list_presets(category)
+        except (sqlite3.Error, OSError, json.JSONDecodeError) as error:
+            QMessageBox.critical(
+                self, "No se pudieron cargar los presets", str(error)
+            )
+            return None
+
+    def _refresh_item_preset_selector(self):
+        presets = self._presets_for("concepto")
+        self.item_preset_selector.clear()
+        self.item_preset_selector.addItem("Conceptos guardados", None)
+        if presets is None:
+            self.item_preset_selector.setEnabled(False)
+            return
+        self.item_preset_selector.setEnabled(True)
+        for preset in presets:
+            self.item_preset_selector.addItem(preset["name"], preset)
+
+    def _save_named_preset(self, category, payload):
+        name, accepted = QInputDialog.getText(
+            self, "Guardar preset", "Nombre para este preset:"
+        )
+        if not accepted:
+            return
+        name = name.strip()
+        if not name:
+            QMessageBox.warning(
+                self, "Falta el nombre", "Escribe un nombre para guardar el preset."
+            )
+            return
+
+        presets = self._presets_for(category)
+        if presets is None:
+            return
+        existing = next(
+            (preset for preset in presets if preset["name"].casefold() == name.casefold()),
+            None,
+        )
+        if existing and QMessageBox.question(
+            self,
+            "Reemplazar preset",
+            f"Ya existe «{existing['name']}». ¿Quieres reemplazarlo?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        ) != QMessageBox.StandardButton.Yes:
+            return
+
+        try:
+            save_preset(category, name, payload)
+        except (sqlite3.Error, OSError, ValueError) as error:
+            QMessageBox.critical(
+                self, "No se pudo guardar el preset", str(error)
+            )
+            return
+        if category == "concepto":
+            self._refresh_item_preset_selector()
+            self.item_preset_selector.setCurrentText(name)
+        QMessageBox.information(
+            self, "Preset guardado", f"«{name}» está disponible en este equipo."
+        )
+
+    def _choose_preset(self, category, title):
+        presets = self._presets_for(category)
+        if presets is None:
+            return None
+        if not presets:
+            QMessageBox.information(
+                self, "No hay presets guardados", "Guarda un preset para poder seleccionarlo."
+            )
+            return None
+        names = [preset["name"] for preset in presets]
+        name, accepted = QInputDialog.getItem(
+            self, title, "Selecciona un preset:", names, 0, False
+        )
+        if not accepted:
+            return None
+        return next((preset for preset in presets if preset["name"] == name), None)
+
+    def _save_party_preset(self, category, fields):
+        self._save_named_preset(
+            category,
+            {key: field.text().strip() for key, field in fields.items()},
+        )
+
+    def _load_party_preset(self, category, fields):
+        title = "Seleccionar emisor" if category == "emisor" else "Seleccionar cliente"
+        preset = self._choose_preset(category, title)
+        if preset is None:
+            return
+        for key, field in fields.items():
+            field.setText(str(preset["payload"].get(key, "")))
+
+    def _save_selected_item_preset(self):
+        row = self.table.currentRow()
+        if row < 0:
+            QMessageBox.information(
+                self, "Selecciona una línea", "Selecciona el concepto que quieres guardar."
+            )
+            return
+        description_item = self.table.item(row, 0)
+        quantity_item = self.table.item(row, 1)
+        price_item = self.table.item(row, 2)
+        description = description_item.text().strip() if description_item else ""
+        quantity = (
+            parse_localized_number(quantity_item.text()) if quantity_item else None
+        )
+        price = parse_localized_number(price_item.text()) if price_item else None
+        if not description or quantity is None or quantity <= 0 or price is None or price < 0:
+            QMessageBox.warning(
+                self,
+                "Concepto incompleto",
+                "Completa una descripción, cantidad y precio válidos antes de guardar el preset.",
+            )
+            return
+        self._save_named_preset(
+            "concepto",
+            {"description": description, "quantity": quantity, "price": price},
+        )
+
+    def _apply_item_preset(self):
+        preset = self.item_preset_selector.currentData()
+        row = self.table.currentRow()
+        if row < 0:
+            QMessageBox.information(
+                self, "Selecciona una línea", "Selecciona la línea donde aplicar el preset."
+            )
+            return
+        if not isinstance(preset, dict):
+            QMessageBox.information(
+                self, "Selecciona un preset", "Elige un concepto guardado primero."
+            )
+            return
+
+        payload = preset["payload"]
+        blocker = QSignalBlocker(self.table)
+        self.table.item(row, 0).setText(str(payload["description"]))
+        self.table.item(row, 1).setText(f"{float(payload['quantity']):g}")
+        self.table.item(row, 2).setText(
+            f"{float(payload['price']):.2f}".replace(".", ",")
+        )
+        del blocker
+        self.update_totals()
 
     def _editor(self):
         page = QWidget()
@@ -164,7 +330,8 @@ class MainWindow(QMainWindow):
         row.setSpacing(14)
         self.doc_type = QComboBox()
         self.doc_type.addItems(["Factura", "Recibo"])
-        self.number = self.field("Ej. F-2026-001")
+        self.doc_type.setCurrentText("Factura")
+        self.number = self.field("Ej. 2026 001")
         self.number.setText(next_document_number("Factura", date.today().year))
         self.number.textEdited.connect(self._mark_number_custom)
         self.doc_date = QDateEdit()
@@ -189,8 +356,8 @@ class MainWindow(QMainWindow):
 
         parties_row = QHBoxLayout()
         parties_row.setSpacing(14)
-        issuer, self.issuer = self._party_panel("Emisor")
-        client, self.client = self._party_panel("Cliente")
+        issuer, self.issuer = self._party_panel("Emisor", "emisor")
+        client, self.client = self._party_panel("Cliente", "cliente")
         parties_row.addWidget(issuer, 1)
         parties_row.addWidget(client, 1)
         root.addLayout(parties_row)
@@ -209,6 +376,20 @@ class MainWindow(QMainWindow):
         self.table.setAlternatingRowColors(True)
         self.table.setMinimumHeight(190)
         self.table.itemChanged.connect(self.update_totals)
+        preset_actions = QHBoxLayout()
+        self.item_preset_selector = QComboBox()
+        self.item_preset_selector.setMinimumWidth(220)
+        self._refresh_item_preset_selector()
+        use_item_preset = QPushButton("Usar preset")
+        use_item_preset.setObjectName("Subtle")
+        use_item_preset.clicked.connect(self._apply_item_preset)
+        save_item_preset = QPushButton("Guardar concepto")
+        save_item_preset.setObjectName("Subtle")
+        save_item_preset.clicked.connect(self._save_selected_item_preset)
+        preset_actions.addWidget(self.item_preset_selector, 1)
+        preset_actions.addWidget(use_item_preset)
+        preset_actions.addWidget(save_item_preset)
+        items_layout.addLayout(preset_actions)
         items_layout.addWidget(self.table)
         actions = QHBoxLayout()
         add = QPushButton("+ Añadir línea")
@@ -237,7 +418,7 @@ class MainWindow(QMainWindow):
         self.vat_rate = QDoubleSpinBox()
         self.vat_rate.setRange(0, 100)
         self.vat_rate.setDecimals(2)
-        self.vat_rate.setValue(21)
+        self.vat_rate.setValue(0)
         self.vat_rate.setSuffix(" %")
         vat_label = QLabel("IVA aplicable")
         vat_label.setObjectName("FieldLabel")
@@ -271,13 +452,20 @@ class MainWindow(QMainWindow):
         action_bar.setObjectName("ActionBar")
         buttons = QHBoxLayout(action_bar)
         buttons.setContentsMargins(8, 10, 8, 8)
+        new_document = QPushButton("Nuevo documento")
+        new_document.setObjectName("Subtle")
+        new_document.clicked.connect(self.new_document)
+        buttons.addWidget(new_document)
         buttons.addStretch()
         save = QPushButton("Guardar documento")
+        save.setToolTip("Guarda el documento en el historial local.")
         save.clicked.connect(self.save_local)
         export = QPushButton("Exportar PDF")
         export.setObjectName("Primary")
+        export.setToolTip("Exporta el PDF y lo guarda automáticamente en Historial.")
         export.clicked.connect(self.export)
         print_btn = QPushButton("Preparar impresión")
+        print_btn.setToolTip("Prepara el PDF y lo guarda automáticamente en Historial.")
         print_btn.clicked.connect(self.print_pdf)
         buttons.addWidget(save)
         buttons.addWidget(export)
@@ -560,7 +748,32 @@ class MainWindow(QMainWindow):
         self.table.setItem(r, 1, qty)
         self.table.setItem(r, 2, price)
         self.table.setItem(r, 3, amount)
+        self.table.selectRow(r)
         self.update_totals()
+
+    def new_document(self):
+        confirmation = QMessageBox.question(
+            self,
+            "Nuevo documento",
+            "Se borrarán los conceptos actuales. El emisor y el cliente se conservarán. ¿Continuar?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if confirmation != QMessageBox.StandardButton.Yes:
+            return
+
+        type_blocker = QSignalBlocker(self.doc_type)
+        date_blocker = QSignalBlocker(self.doc_date)
+        self.doc_type.setCurrentText("Factura")
+        self.doc_date.setDate(date.today())
+        del type_blocker, date_blocker
+        self._number_is_custom = False
+        self._update_default_number()
+        self.table.setRowCount(0)
+        self.add_item()
+        self.vat_rate.setValue(0)
+        self.tabs.setCurrentIndex(0)
+        self.number.setFocus()
 
     def remove_item(self):
         rows = sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True)
@@ -679,22 +892,43 @@ class MainWindow(QMainWindow):
         data = self._validated_payload()
         if data is None:
             return
+        self._save_to_history(data, confirm=True)
+
+    def _save_to_history(self, data, *, pdf_path=None, confirm=False):
         try:
-            save_document(data)
+            save_document_once(data)
         except ValueError as error:
-            QMessageBox.warning(self, "Número de documento duplicado", str(error))
-            self.number.setFocus()
-            self.number.selectAll()
-            return
-        except (sqlite3.Error, OSError) as error:
-            QMessageBox.critical(self, "Error al guardar", str(error))
-            return
+            if pdf_path:
+                message = (
+                    f"El PDF se creó en:\n{pdf_path}\n\n"
+                    f"No se guardó en Historial: {error}"
+                )
+                title = "PDF creado, pero no guardado en Historial"
+            else:
+                message = str(error)
+                title = "Número de documento duplicado"
+            QMessageBox.warning(self, title, message)
+            return False
+        except (sqlite3.Error, OSError, json.JSONDecodeError) as error:
+            if pdf_path:
+                message = (
+                    f"El PDF se creó en:\n{pdf_path}\n\n"
+                    f"No se pudo guardar en Historial:\n{error}"
+                )
+                title = "PDF creado, pero no guardado en Historial"
+            else:
+                message = str(error)
+                title = "Error al guardar"
+            QMessageBox.critical(self, title, message)
+            return False
         self.refresh_history()
-        QMessageBox.information(
-            self,
-            "Documento guardado",
-            "El documento se ha guardado en el historial local de FACTUR.",
-        )
+        if confirm:
+            QMessageBox.information(
+                self,
+                "Documento guardado",
+                "El documento se ha guardado en el historial local de FACTUR.",
+            )
+        return True
 
     def _choose_pdf_path(self, data, title):
         suggested = f"{data['number'].replace('/', '-')}.pdf"
@@ -708,15 +942,20 @@ class MainWindow(QMainWindow):
     def _export_document(self, data):
         path = self._choose_pdf_path(data, "Guardar documento como PDF")
         if not path:
-            return
+            return False
         try:
             export_pdf(data, path)
         except (OSError, ValueError, KeyError, TypeError, LayoutError) as error:
             QMessageBox.critical(self, "Error al crear el PDF", str(error))
-            return
+            return False
+        if not self._save_to_history(data, pdf_path=path):
+            return False
         QMessageBox.information(
-            self, "PDF creado", f"El documento se ha exportado correctamente:\n{path}"
+            self,
+            "PDF creado",
+            f"El PDF se exportó correctamente y se guardó en Historial:\n{path}",
         )
+        return True
 
     def _update_default_number(self, *_):
         if self._number_is_custom:
@@ -750,18 +989,26 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError, KeyError, TypeError, LayoutError) as error:
             QMessageBox.critical(self, "Error de impresión", str(error))
             return
+        history_saved = self._save_to_history(data, pdf_path=path)
         opened = QDesktopServices.openUrl(
             QUrl.fromLocalFile(str(Path(path).resolve()))
         )
         if not opened:
+            history_status = (
+                "También se guardó automáticamente en Historial."
+                if history_saved
+                else "No se pudo guardar automáticamente en Historial."
+            )
             QMessageBox.warning(
                 self,
                 "No se pudo abrir el PDF",
-                f"El PDF se creó correctamente, pero no se pudo abrir:\n{path}",
+                f"El PDF se creó, pero no se pudo abrir:\n{path}\n\n{history_status}",
             )
             return
-        QMessageBox.information(
-            self,
-            "Documento preparado",
-            "Se ha abierto el PDF. Desde el visor, selecciona Imprimir y elige papel A4.",
-        )
+        if history_saved:
+            QMessageBox.information(
+                self,
+                "Documento preparado",
+                "Se ha abierto el PDF y el documento se guardó automáticamente en Historial. "
+                "Desde el visor, selecciona Imprimir y elige papel A4.",
+            )

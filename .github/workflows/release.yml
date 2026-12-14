@@ -21,7 +21,7 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: python scripts/check_release_version.py
-      - run: pyinstaller --noconfirm --clean --onefile --windowed --name FACTUR --icon app/assets/icons/factur-icon.ico --collect-all reportlab --add-data "app/assets/icons/factur-icon.png;app/assets/icons" main.py
+      - run: pyinstaller --noconfirm --clean --onefile --windowed --name FACTUR --icon app/assets/icons/factur-icon.ico --collect-all reportlab --add-data "app/assets/icons/factur-icon.png;app/assets/icons" --add-data "app/assets/icons/chevron-down.png;app/assets/icons" main.py
       - uses: actions/upload-artifact@v4
         with:
           name: FACTUR-Windows
@@ -112,11 +112,12 @@ jobs:
             --clean \
             --windowed \
             --name FACTUR \
-            --icon app/assets/icons/factur-icon.icns \
+            --icon app/assets/icons/factur-mac-icon.icns \
             --osx-bundle-identifier app.factur.desktop \
             --target-architecture "$MACOS_ARCH" \
             --collect-all reportlab \
-            --add-data "app/assets/icons/factur-icon.png:app/assets/icons" \
+            --add-data "app/assets/icons/factur-mac-icon.png:app/assets/icons" \
+            --add-data "app/assets/icons/chevron-down.png:app/assets/icons" \
             "${SIGNING_ARGS[@]}" \
             main.py
       - name: Verify signed application

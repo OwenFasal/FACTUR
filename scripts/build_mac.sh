@@ -11,10 +11,11 @@ python3 -m PyInstaller \
   --clean \
   --windowed \
   --name FACTUR \
-  --icon app/assets/icons/factur-icon.icns \
+  --icon app/assets/icons/factur-mac-icon.icns \
   --osx-bundle-identifier app.factur.desktop \
   --collect-all reportlab \
-  --add-data "app/assets/icons/factur-icon.png:app/assets/icons" \
+  --add-data "app/assets/icons/factur-mac-icon.png:app/assets/icons" \
+  --add-data "app/assets/icons/chevron-down.png:app/assets/icons" \
   main.py
 
 mkdir -p dist/FACTUR-dmg-root

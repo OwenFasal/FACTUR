@@ -36,7 +36,7 @@ python main.py
 Con el entorno virtual activado:
 
 ```powershell
-pyinstaller --noconfirm --clean --onefile --windowed --name FACTUR --icon app/assets/icons/factur-icon.ico --collect-all reportlab --add-data "app/assets/icons/factur-icon.png;app/assets/icons" main.py
+pyinstaller --noconfirm --clean --onefile --windowed --name FACTUR --icon app/assets/icons/factur-icon.ico --collect-all reportlab --add-data "app/assets/icons/factur-icon.png;app/assets/icons" --add-data "app/assets/icons/chevron-down.png;app/assets/icons" main.py
 ```
 
 El ejecutable listo para abrir se genera en `dist\FACTUR.exe`.
@@ -74,6 +74,8 @@ Las facturas guardadas se conservan en una base de datos SQLite local:
 
 Desde **Historial** puedes buscar por número, tipo, fecha o cliente, consultar los datos completos de una factura, volver a exportarla a PDF o eliminarla. La base de datos permanece fuera de la carpeta de la aplicación para conservarla al actualizar; puedes incluirla en tu propia copia de seguridad.
 
+Al guardar un documento o crear su PDF para exportar o imprimir, FACTUR también lo archiva automáticamente en Historial. Las nuevas facturas usan la fecha actual, IVA al 0 % y numeración anual consecutiva (`2026 001`, `2026 002`, etc.). Puedes guardar y reutilizar perfiles de emisor y cliente y conceptos con cantidad y precio.
+
 ## Sitio web
 
 Sitio web de FACTUR: [https://owenfasal.github.io/FACTUR/](https://owenfasal.github.io/FACTUR/) · [archivos de la web](./website/).
@@ -87,17 +89,20 @@ Desde FACTUR 1.0.1, la aplicación comprueba al iniciar si hay una versión esta
 Para publicar una versión:
 
 1. Actualiza `APP_VERSION` en `app/version.py`.
-2. Comprueba que el tag coincida exactamente con esa versión (por ejemplo, `v1.2.0`).
+2. Comprueba que el tag coincida exactamente con esa versión (por ejemplo, `v1.3.0`).
 3. Asegúrate de que están configurados los secretos de firma de macOS.
 4. Crea y sube el tag. GitHub Actions prueba, compila y publica `FACTUR.exe`, `FACTUR-mac-arm64.dmg` y `FACTUR-mac-x86_64.dmg`.
 
 Las versiones anteriores a 1.0.1 deben actualizarse manualmente una primera vez para recibir avisos de nuevas versiones.
 
-## Versión 1.2.0 — Windows y Apple Silicon publicados; Mac Intel pendiente
+## Versión 1.3.0 — Windows y Apple Silicon publicados; Mac Intel pendiente
 
+- Factura seleccionada por defecto, fecha actual, numeración anual consecutiva e IVA al 0 %.
+- Presets locales para emisor, cliente y conceptos reutilizables.
+- Guardado automático en Historial al guardar, exportar o preparar la impresión.
 - Descarga directa del ejecutable único para Windows y del DMG experimental arm64 para Mac; el DMG Intel sigue pendiente.
 - El DMG de Mac no tiene firma ni notarización de Apple.
-- Icono FACTUR integrado en las ventanas y paquetes de cada plataforma.
+- Icono FACTUR integrado en las ventanas y paquetes; icono macOS rediseñado.
 - Historial local con búsqueda, consulta detallada, exportación y eliminación de documentos.
 - Web renovada con funciones, flujo de trabajo, privacidad, preguntas frecuentes y efectos accesibles.
 - Sin firma Developer ID, macOS puede mostrar avisos de Gatekeeper o impedir la apertura de los DMG.
