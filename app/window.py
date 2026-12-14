@@ -10,6 +10,8 @@ from PySide6.QtWidgets import (
 from app.styles import LIGHT_STYLE
 from app.core.pdf_generator import export_pdf
 from app.core.storage import save_document
+from app.update_checker import RELEASES_URL, UpdateChecker
+from app.version import APP_VERSION
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -19,6 +21,26 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(980, 700)
         self.setStyleSheet(LIGHT_STYLE)
         self._build()
+        self.update_checker = UpdateChecker(APP_VERSION, self)
+        self.update_checker.update_available.connect(self._show_update_prompt)
+        self.update_checker.check()
+
+    def _show_update_prompt(self, version):
+        message = QMessageBox(self)
+        message.setWindowTitle("Nueva versión disponible")
+        message.setText(
+            f"Hay una nueva versión disponible ({version}). ¿Quieres actualizar?"
+        )
+        update_button = message.addButton("Sí, ver descarga", QMessageBox.ButtonRole.AcceptRole)
+        message.addButton("Ahora no", QMessageBox.ButtonRole.RejectRole)
+        message.exec()
+        if message.clickedButton() == update_button:
+            if not QDesktopServices.openUrl(QUrl(RELEASES_URL)):
+                QMessageBox.warning(
+                    self,
+                    "No se pudo abrir la descarga",
+                    f"Abre esta dirección en tu navegador: {RELEASES_URL}",
+                )
 
     def panel(self, title, subtitle=None):
         frame = QFrame()

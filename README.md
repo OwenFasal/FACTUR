@@ -55,7 +55,15 @@ La base de datos se guarda fuera de la carpeta del programa para conservar los d
 
 ## Sitio web
 
-La página de presentación se encuentra en `website/` y puede desplegarse automáticamente con GitHub Pages.
+Sitio web de FACTUR: [https://owenfasal.github.io/FACTUR/](https://owenfasal.github.io/FACTUR/) · [archivos de la web](./website/).
+
+La página de presentación está en `website/` y se despliega automáticamente con GitHub Pages.
+
+## Actualizaciones
+
+Desde FACTUR 1.0.1, la aplicación comprueba al iniciar si hay una versión estable más reciente publicada en GitHub. Si la encuentra, pregunta si quieres abrir la página de descargas. La descarga e instalación se realizan manualmente. Las versiones anteriores deben actualizarse manualmente una primera vez.
+
+Las actualizaciones del programa se publican como versiones estables de GitHub. Para publicar una versión nueva, actualiza `APP_VERSION` en `app/version.py` y crea el tag correspondiente (por ejemplo, `v1.0.2`). GitHub Actions compila Windows y macOS y adjunta los paquetes a la versión.
 
 ## Estado actual
 Primera versión funcional de base:
