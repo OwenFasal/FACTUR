@@ -23,16 +23,23 @@ const releaseVersion = document.querySelector("#release-version");
 
 async function updateDownloadLinks() {
   const downloads = [
-    { id: "download-windows", statusId: "windows-status", asset: "FACTUR.exe" },
+    {
+      id: "download-windows",
+      statusId: "windows-status",
+      asset: "FACTUR.exe",
+      platform: "Windows",
+    },
     {
       id: "download-mac-arm64",
       statusId: "mac-arm64-status",
       asset: "FACTUR-mac-arm64.dmg",
+      platform: "Mac · Apple Silicon",
     },
     {
       id: "download-mac-x86",
       statusId: "mac-x86-status",
       asset: "FACTUR-mac-x86_64.dmg",
+      platform: "Mac · Intel",
     },
   ];
 
@@ -48,6 +55,7 @@ async function updateDownloadLinks() {
     const release = await response.json();
     const versionLabel = release.tag_name || "versión estable";
     let availableDownloads = 0;
+    const pendingPlatforms = [];
 
     for (const download of downloads) {
       const link = document.getElementById(download.id);
@@ -67,12 +75,17 @@ async function updateDownloadLinks() {
         link.href = "#descargas";
         link.setAttribute("aria-disabled", "true");
         link.setAttribute("tabindex", "-1");
-        status.textContent = `Paquete 1.2 en preparación · última publicación ${versionLabel}`;
+        status.textContent = `${download.platform} pendiente de publicación · ${versionLabel}`;
+        pendingPlatforms.push(download.platform);
       }
     }
-    releaseVersion.textContent = availableDownloads === downloads.length
-      ? `Última versión: ${versionLabel} · Descargas directas de GitHub`
-      : `La descarga directa se habilitará cuando se publique FACTUR 1.2 (última publicación: ${versionLabel}).`;
+    if (availableDownloads === downloads.length) {
+      releaseVersion.textContent = `Última versión: ${versionLabel} · Descargas directas de GitHub`;
+    } else if (availableDownloads > 0) {
+      releaseVersion.textContent = `FACTUR ${versionLabel}: ${availableDownloads} de ${downloads.length} descargas disponibles. Pendientes: ${pendingPlatforms.join(", ")}.`;
+    } else {
+      releaseVersion.textContent = `La descarga directa de FACTUR 1.2 aún no está disponible (última publicación: ${versionLabel}).`;
+    }
   } catch (error) {
     console.warn("No se pudieron consultar los paquetes de FACTUR:", error);
     releaseVersion.textContent = "No se pudieron comprobar las descargas de FACTUR.";
