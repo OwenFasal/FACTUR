@@ -1,6 +1,6 @@
-import os
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from app.core.storage import delete_document, list_documents, next_document_number, save_document
@@ -9,12 +9,12 @@ from app.core.storage import delete_document, list_documents, next_document_numb
 class DocumentStorageTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.environment = patch.dict(os.environ, {"XDG_DATA_HOME": self.temp_dir.name})
-        self.platform = patch("app.core.storage.sys.platform", "linux")
-        self.environment.start()
-        self.platform.start()
-        self.addCleanup(self.platform.stop)
-        self.addCleanup(self.environment.stop)
+        self.database_path = patch(
+            "app.core.storage.database_path",
+            return_value=Path(self.temp_dir.name) / "factur.db",
+        )
+        self.database_path.start()
+        self.addCleanup(self.database_path.stop)
         self.addCleanup(self.temp_dir.cleanup)
 
     def test_save_list_delete_and_generate_document_numbers(self):
