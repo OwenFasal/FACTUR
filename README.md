@@ -54,7 +54,7 @@ El script genera un DMG para la arquitectura del Mac que realiza la compilación
 
 ## Firma y publicación para macOS
 
-Gatekeeper puede bloquear una aplicación que no esté firmada y notarizada. Antes de publicar una etiqueta de versión, configura estos secretos en **Settings → Secrets and variables → Actions** del repositorio:
+Gatekeeper puede bloquear una aplicación que no esté firmada y notarizada. La firma Developer ID y la notarización permiten a macOS verificar el desarrollador y el paquete. Al abrir una descarga por primera vez, macOS puede mostrar su propio aviso de confirmación; FACTUR no puede forzar ni personalizar el texto exacto de ese diálogo. Antes de publicar una etiqueta de versión, configura estos secretos en **Settings → Secrets and variables → Actions** del repositorio:
 
 - `MACOS_CERTIFICATE_P12_BASE64`: certificado Developer ID Application exportado como `.p12` y codificado en Base64
 - `MACOS_CERTIFICATE_PASSWORD`: contraseña del `.p12`
@@ -62,7 +62,7 @@ Gatekeeper puede bloquear una aplicación que no esté firmada y notarizada. Ant
 - `APPLE_APP_SPECIFIC_PASSWORD`: contraseña específica para la notarización
 - `APPLE_TEAM_ID`: identificador del equipo Apple Developer
 
-La acción de publicación valida el certificado, firma la aplicación, crea un DMG nativo para Intel y otro para Apple Silicon, los envía a notarizar y adjunta los tickets antes de publicar. No añadas certificados ni contraseñas al repositorio ni los compartas en incidencias.
+La acción de publicación valida el certificado, firma la aplicación, crea un DMG nativo para Intel y otro para Apple Silicon, los envía a notarizar y adjunta los tickets antes de publicar. No añadas certificados ni contraseñas al repositorio ni los compartas en incidencias. La versión 1.2.0 está publicada para Windows; los DMG de Mac siguen pendientes de que estos secretos estén configurados y de completar la firma y notarización.
 
 ## Datos e historial
 
@@ -93,10 +93,10 @@ Para publicar una versión:
 
 Las versiones anteriores a 1.0.1 deben actualizarse manualmente una primera vez para recibir avisos de nuevas versiones.
 
-## Versión 1.2.0 — cambios preparados
+## Versión 1.2.0 — Windows publicada; Mac pendiente
 
-- Aplicaciones descargables directas: ejecutable único para Windows e imagen DMG para macOS.
+- Descarga directa del ejecutable único para Windows; los DMG para macOS estarán disponibles después de completar la firma y notarización.
 - Icono FACTUR integrado en las ventanas y paquetes de cada plataforma.
 - Historial local con búsqueda, consulta detallada, exportación y eliminación de documentos.
 - Web renovada con funciones, flujo de trabajo, privacidad, preguntas frecuentes y efectos accesibles.
-- Firma y notarización automatizadas del DMG para evitar el bloqueo de Gatekeeper.
+- Firma Developer ID y notarización automatizadas para los futuros DMG públicos de Mac.
