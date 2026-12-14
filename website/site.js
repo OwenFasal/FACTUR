@@ -33,12 +33,14 @@ async function updateDownloadLinks() {
       id: "download-mac-arm64",
       statusId: "mac-arm64-status",
       asset: "FACTUR-mac-arm64.dmg",
+      unsignedAsset: "FACTUR-mac-arm64-unsigned.dmg",
       platform: "Mac · Apple Silicon",
     },
     {
       id: "download-mac-x86",
       statusId: "mac-x86-status",
       asset: "FACTUR-mac-x86_64.dmg",
+      unsignedAsset: "FACTUR-mac-x86_64-unsigned.dmg",
       platform: "Mac · Intel",
     },
   ];
@@ -56,20 +58,29 @@ async function updateDownloadLinks() {
     const versionLabel = release.tag_name || "versión estable";
     let availableDownloads = 0;
     const pendingPlatforms = [];
+    let hasUnsignedMacDownloads = false;
 
     for (const download of downloads) {
       const link = document.getElementById(download.id);
       const status = document.getElementById(download.statusId);
-      const asset = release.assets.find((item) => item.name === download.asset);
+      const signedAsset = release.assets.find((item) => item.name === download.asset);
+      const unsignedAsset = download.unsignedAsset
+        ? release.assets.find((item) => item.name === download.unsignedAsset)
+        : null;
+      const asset = signedAsset || unsignedAsset;
+      const isUnsignedMac = !signedAsset && Boolean(unsignedAsset);
       if (asset) {
         link.href = asset.browser_download_url;
         link.removeAttribute("aria-disabled");
         link.removeAttribute("tabindex");
         link.setAttribute(
           "aria-label",
-          `Descargar ${download.asset} de FACTUR ${versionLabel}`,
+          `Descargar ${asset.name} de FACTUR ${versionLabel}${isUnsignedMac ? ", DMG experimental sin firma de Apple" : ""}`,
         );
-        status.textContent = `Descargar ${versionLabel}`;
+        status.textContent = isUnsignedMac
+          ? `Descargar ${versionLabel} · experimental, sin firma Apple`
+          : `Descargar ${versionLabel}`;
+        hasUnsignedMacDownloads ||= isUnsignedMac;
         availableDownloads += 1;
       } else {
         link.href = "#descargas";
@@ -79,6 +90,7 @@ async function updateDownloadLinks() {
         pendingPlatforms.push(download.platform);
       }
     }
+    document.getElementById("mac-gatekeeper-warning").hidden = !hasUnsignedMacDownloads;
     if (availableDownloads === downloads.length) {
       releaseVersion.textContent = `Última versión: ${versionLabel} · Descargas directas de GitHub`;
     } else if (availableDownloads > 0) {
@@ -88,6 +100,7 @@ async function updateDownloadLinks() {
     }
   } catch (error) {
     console.warn("No se pudieron consultar los paquetes de FACTUR:", error);
+    document.getElementById("mac-gatekeeper-warning").hidden = true;
     releaseVersion.textContent = "No se pudieron comprobar las descargas de FACTUR.";
     for (const download of downloads) {
       const link = document.getElementById(download.id);

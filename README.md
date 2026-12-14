@@ -62,7 +62,7 @@ Gatekeeper puede bloquear una aplicación que no esté firmada y notarizada. La 
 - `APPLE_APP_SPECIFIC_PASSWORD`: contraseña específica para la notarización
 - `APPLE_TEAM_ID`: identificador del equipo Apple Developer
 
-La acción de publicación valida el certificado, firma la aplicación, crea un DMG nativo para Intel y otro para Apple Silicon, los envía a notarizar y adjunta los tickets antes de publicar. No añadas certificados ni contraseñas al repositorio ni los compartas en incidencias. La versión 1.2.0 está publicada para Windows; los DMG de Mac siguen pendientes de que estos secretos estén configurados y de completar la firma y notarización.
+La acción de publicación valida el certificado, firma la aplicación, crea un DMG nativo para Intel y otro para Apple Silicon, los envía a notarizar y adjunta los tickets antes de publicar. No añadas certificados ni contraseñas al repositorio ni los compartas en incidencias. La versión 1.2.0 está publicada para Windows; sus DMG experimentales de Mac no están verificados por Apple y Gatekeeper podría bloquearlos. No se puede garantizar que macOS muestre un aviso concreto.
 
 ## Datos e historial
 
@@ -93,10 +93,10 @@ Para publicar una versión:
 
 Las versiones anteriores a 1.0.1 deben actualizarse manualmente una primera vez para recibir avisos de nuevas versiones.
 
-## Versión 1.2.0 — Windows publicada; Mac pendiente
+## Versión 1.2.0 — Windows publicada; Mac experimental
 
-- Descarga directa del ejecutable único para Windows; los DMG para macOS estarán disponibles después de completar la firma y notarización.
+- Descarga directa del ejecutable único para Windows y DMG experimentales para Mac, sin firma ni notarización de Apple.
 - Icono FACTUR integrado en las ventanas y paquetes de cada plataforma.
 - Historial local con búsqueda, consulta detallada, exportación y eliminación de documentos.
 - Web renovada con funciones, flujo de trabajo, privacidad, preguntas frecuentes y efectos accesibles.
-- Firma Developer ID y notarización automatizadas para los futuros DMG públicos de Mac.
+- Sin firma Developer ID, macOS puede mostrar avisos de Gatekeeper o impedir la apertura de los DMG.
